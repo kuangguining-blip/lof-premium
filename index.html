@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOF基金真实溢价监控 · 集思录风格</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#f1f3f5;--card:#fff;--bd:#dee2e6;--txt:#222;--txt2:#6c757d;--hdr-bg:#e9ecef;--accent:#1a73e8;--red:#d0312d;--green:#0f7d4b;--orange:#e68a00;--cyan:#0b7e7e}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);font-size:13px}
+.top{background:var(--card);border-bottom:1px solid var(--bd);padding:12px 20px;position:sticky;top:0;z-index:100}
+.top-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.top-bar h1{font-size:17px;font-weight:700}
+.top-bar h1 span{color:var(--accent)}
+.ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctrl select,.ctrl input{height:30px;border:1px solid var(--bd);border-radius:4px;padding:0 8px;font-size:12px;background:var(--card)}
+.ctrl select{cursor:pointer}
+.ctrl input{min-width:160px}
+.ctrl input:focus,.ctrl select:focus{outline:none;border-color:var(--accent)}
+.btn{height:30px;padding:0 12px;border:none;border-radius:4px;background:var(--accent);color:#fff;cursor:pointer;font-size:12px;transition:opacity .2s;white-space:nowrap}
+.btn:hover{opacity:.85}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.stats{font-size:12px;color:var(--txt2);margin-top:6px}
+.stats em{font-style:normal;color:var(--accent);font-weight:600}
+.stats span{margin-right:14px}
+.status{display:flex;align-items:center;justify-content:space-between;padding:6px 20px;font-size:11px;color:var(--txt2);background:var(--card);border-bottom:1px solid var(--bd)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.dot.g{background:var(--green)}.dot.y{background:var(--orange);animation:blink 1s infinite}.dot.r{background:var(--red)}
+@keyframes blink{50%{opacity:.3}}
+.wrap{margin:10px 20px;border:1px solid var(--bd);border-radius:6px;overflow:hidden;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.scroll{overflow-x:auto;overflow-y:auto;max-height:calc(100vh - 175px);will-change:scroll-position}
+table{width:100%;border-collapse:collapse;white-space:nowrap;min-width:940px}
+thead{position:sticky;top:0;z-index:10}
+thead th{background:var(--hdr-bg);color:var(--txt2);font-weight:600;padding:9px 6px;text-align:right;font-size:11px;border-bottom:2px solid var(--bd);cursor:pointer;user-select:none}
+thead th:first-child{text-align:center;width:26px}
+thead th:nth-child(2){text-align:center;width:72px}
+thead th:nth-child(3){text-align:left}
+thead th:nth-child(3){text-align:left;width:70px}
+thead th:hover{background:#dee2e6}
+tbody tr{transition:background .1s}
+tbody tr:hover{background:#f8f9fa}
+tbody td{padding:7px 6px;text-align:right;font-size:12px;border-bottom:1px solid #f0f0f0}
+tbody td:first-child{text-align:center;color:var(--txt2);font-size:11px}
+tbody td:nth-child(2){text-align:center;padding:2px 0}
+tbody td:nth-child(3){text-align:left;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+tbody td:nth-child(4){text-align:left;font-family:"SF Mono",Consolas,monospace;font-size:11px;color:var(--txt2)}
+.cat-tag{display:inline-block;font-size:10px;padding:1px 5px;border-radius:2px;background:#eef1f6;color:#555;font-weight:500;line-height:1.4}
+.cat-tag.q{background:#fff3e0;color:#e65100}
+.cat-tag.z{background:#e3f2fd;color:#1565c0}
+.cat-tag.h{background:#f3e5f5;color:#7b1fa2}
+.cat-tag.g{background:#fce4ec;color:#c62828}
+.cat-tag.zh{background:#e8f5e9;color:#2e7d32}
+.cat-tag.s{background:#fff8e1;color:#f57f17}
+.cat-tag.r{background:#e0f2f1;color:#00695c}
+.cat-tag.f{background:#e8eaf6;color:#283593}
+.up{color:var(--green)}.down{color:var(--red)}.flat{color:var(--txt2)}
+.pm-h{color:var(--red);font-weight:700}.pm-m{color:var(--orange);font-weight:600}.pm-l{color:var(--green)}.pm-d{color:var(--cyan)}.pm-ab{color:var(--red);font-weight:700;text-decoration:wavy underline}
+.empty{text-align:center!important;padding:50px 0!important;color:var(--txt2);font-size:14px}
+#load{display:flex;align-items:center;justify-content:center;position:fixed;inset:0;background:rgba(255,255,255,.9);z-index:999;transition:opacity .4s}
+#load.h{opacity:0;pointer-events:none}
+.spin{width:36px;height:36px;border:3px solid var(--bd);border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite;margin-right:10px}
+@keyframes s{to{transform:rotate(360deg)}}
+.load-txt{font-size:14px;color:var(--txt2)}
+#navProgress{font-size:11px;color:var(--txt2);margin-left:10px}
+@media(max-width:768px){.top{padding:8px 12px}.wrap{margin:6px 8px}.top-bar h1{font-size:15px}.ctrl input{min-width:100px}.scroll{max-height:calc(100vh-150px)}}
+</style>
+</head>
+<body>
+<div id="load"><div class="spin"></div><div class="load-txt" id="loadTxt">加载 LOF 基金数据中...</div></div>
+
+<div class="top">
+  <div class="top-bar">
+    <h1>📊 LOF 真实溢价 <span>监控</span></h1>
+    <div class="ctrl">
+      <select id="sCat" onchange="scheduleRender()">
+        <option value="all">全部分类</option>
+        <option value="指数">指数型</option><option value="混合">混合型</option>
+        <option value="股票">股票型</option><option value="QDII">QDII</option>
+        <option value="债券">债券型</option><option value="商品">商品型</option>
+        <option value="REITs">REITs</option><option value="FOF">FOF</option>
+      </select>
+      <select id="sPm" onchange="scheduleRender()">
+        <option value="all">溢价状态</option>
+        <option value="high">溢价 ≥3%</option><option value="mid">溢价 1%~3%</option>
+        <option value="low">溢价 0%~1%</option><option value="discount">折价</option>
+      </select>
+      <input type="text" id="sQ" placeholder="搜索名称/代码..." oninput="scheduleRender()">
+      <button class="btn" id="btnR" onclick="refresh()">⟳ 刷新</button>
+    </div>
+  </div>
+  <div class="stats">
+    共 <em id="tTotal">0</em> 只 LOF · 显示 <em id="tShow">0</em> 只
+    <span>溢价≥3%: <em id="tH">0</em></span>
+    <span>溢价1~3%: <em id="tM">0</em></span>
+    <span>折价: <em id="tD">0</em></span>
+  </div>
+</div>
+
+<div class="status">
+  <span><span class="dot g" id="dotS"></span><span id="statusT">初始化中...</span><span id="navProgress"></span></span>
+  <span>行情 <span id="tmP">--</span> · 净值 <span id="tmN">--</span> · <span id="tmU">--</span></span>
+</div>
+
+<div class="wrap">
+  <div class="scroll" id="tblScr">
+    <table id="tbl">
+      <thead><tr>
+        <th onclick="sortBy('idx')"># <span class="sa">▽</span></th>
+        <th style="width:80px">5日走势</th>
+        <th onclick="sortBy('name')">基金名称 <span class="sa">▽</span></th>
+        <th onclick="sortBy('code')">代码 <span class="sa">▽</span></th>
+        <th onclick="sortBy('cat')">分类 <span class="sa">▽</span></th>
+        <th onclick="sortBy('price')">场内价 <span class="sa">▽</span></th>
+        <th onclick="sortBy('chg')">涨跌幅 <span class="sa">▽</span></th>
+        <th onclick="sortBy('estNav')">估算净值 <span class="sa">▽</span></th>
+        <th onclick="sortBy('lastNav')">前日净值 <span class="sa">▽</span></th>
+        <th onclick="sortBy('softPm')">软件溢价 <span class="sa">▽</span></th>
+        <th onclick="sortBy('realPm')">真实溢价 <span class="sa">▽</span></th>
+        <th onclick="sortBy('vol')">成交额(万) <span class="sa">▽</span></th>
+      </tr></thead>
+      <tbody id="bd"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ==================== State ====================
+const FUNDS = [];        // {code,name,cat}
+const P = {};            // {code:{price,yestClose,chg,vol,amt,tm}}
+const N = {};            // {code:{estNav,lastNav,gszzl,gztime}}
+const K = {};            // {code:{prices:[close1..close5],hi,lo}}
+let loaded={fund:false,price:false,nav:false};
+let sKey='realPm', sAsc=false;
+let allRows=[], filtRows=[], dispRows=[];
+let pendingRender=null;
+let isRefreshing=false;
+
+// ==================== 精选 LOF 基金列表 ====================
+// 仅包含真正的 LOF（代码16xxx/501xxx，名称带LOF），剔除ETF联接等非LOF品种
+const LOF_LIST=[
+["160105","南方积极配置混合(LOF)","混合"],["160106","南方高增长混合(LOF)","混合"],["160119","南方中证500ETF联接(LOF)","指数"],["160125","南方香港LOF","QDII"],["160127","南方消费LOF","混合"],["160133","南方天元LOF","混合"],["160135","高铁基金LOF","指数"],["160136","南方国企改革","指数"],["160140","南方道琼斯美国精选","QDII"],["160142","南方优势产业LOF","混合"],["160143","创业板定开南方","混合"],["160211","国泰小盘LOF","混合"],["160212","国泰估值LOF","混合"],["160215","国泰价值LOF","混合"],["160216","国泰商品","QDII"],["160222","国泰食品饮料","指数"],["160225","国泰新能源汽车","指数"],["160311","华夏蓝筹LOF","混合"],["160314","华夏行业LOF","混合"],["160322","华夏港股通LOF","QDII"],["160323","华夏磐泰LOF","混合"],["160324","华夏磐晟LOF","混合"],["160325","华夏优选配置","FOF"],["160326","华夏优选配置C","FOF"],["160416","华安石油LOF","QDII"],["160419","华安中证全指","指数"],["160420","华安创业板50","指数"],["160422","华安中证全指联接","指数"],["160424","华安创业板50联接","指数"],["160505","博时主题LOF","混合"],["160512","博时卓越LOF","混合"],["160513","博时稳健LOF","债券"],["160515","博时安丰18个月","债券"],["160517","博时银行LOF","指数"],["160518","博时睿远LOF","混合"],["160522","博时研究优选","混合"],["160607","鹏华价值LOF","混合"],["160610","鹏华动力LOF","混合"],["160611","鹏华治理LOF","混合"],["160613","鹏华创新LOF","混合"],["160615","鹏华沪深300","指数"],["160616","鹏华中证500","指数"],["160617","鹏华丰润LOF","债券"],["160618","鹏华丰泽LOF","债券"],["160620","鹏华资源LOF","指数"],["160624","鹏华消费领先","混合"],["160625","鹏华中证800","指数"],["160626","鹏华信息LOF","指数"],["160628","鹏华地产LOF","指数"],["160629","鹏华传媒LOF","指数"],["160630","鹏华国防LOF","指数"],["160631","鹏华银行LOF","指数"],["160632","鹏华酒LOF","指数"],["160633","鹏华证券LOF","指数"],["160634","鹏华环保LOF","指数"],["160635","鹏华医药LOF","指数"],["160636","鹏华互联网","指数"],["160637","鹏华创业板","指数"],["160638","鹏华一带一路","指数"],["160639","鹏华高铁LOF","指数"],["160640","鹏华中证新能源","指数"],["160643","鹏华中证空天一体","指数"],["160706","嘉实300LOF","指数"],["160716","嘉实基本面50","指数"],["160717","嘉实恒生H股","QDII"],["160719","嘉实黄金LOF","商品"],["160723","嘉实原油LOF","QDII"],["160726","嘉实瑞享LOF","混合"],["160910","大成创新LOF","混合"],["160916","大成优选LOF","混合"],["160918","大成中小盘LOF","混合"],["160919","大成产业升级","混合"],["160922","大成恒生综合","QDII"],["160924","大成恒生指数","QDII"],["161005","富国天惠LOF","混合"],["161010","富国天丰LOF","债券"],["161014","富国创业板联接","指数"],["161017","富国500LOF","指数"],["161024","富国军工LOF","指数"],["161025","富国移动互联","指数"],["161026","富国国企改革","指数"],["161027","富国证券LOF","指数"],["161028","富国新能源车","指数"],["161029","富国银行LOF","指数"],["161030","富国体育LOF","指数"],["161031","富国工业4.0","指数"],["161032","富国煤炭LOF","指数"],["161033","富国智能汽车","指数"],["161035","富国医药LOF","指数"],["161036","富国科技50","指数"],["161039","富国中证1000","指数"],["161041","富国亚洲收益","QDII"],["161116","易基黄金LOF","商品"],["161117","易基永旭","债券"],["161118","易基中小板","指数"],["161121","易基银行LOF","指数"],["161122","易基生物科技","指数"],["161123","易基并购重组","指数"],["161124","易基港股红利","QDII"],["161125","标普500LOF","QDII"],["161126","标普医药LOF","QDII"],["161127","标普生物LOF","QDII"],["161128","标普科技LOF","QDII"],["161129","原油LOF易方达","QDII"],["161130","纳指LOF","QDII"],["161133","优势回报FOF","FOF"],["161610","融通领先LOF","混合"],["161611","融通内需LOF","混合"],["161614","融通四季添利","债券"],["161628","融通军工LOF","指数"],["161629","融通农业LOF","指数"],["161631","融通人工智能","指数"],["161706","招商成长LOF","混合"],["161713","招商信用LOF","债券"],["161715","招商大宗商品","指数"],["161716","招商双债LOF","债券"],["161720","招商中证证券","指数"],["161721","招商300地产","指数"],["161723","招商医药LOF","指数"],["161724","招商煤炭LOF","指数"],["161725","白酒基金LOF","指数"],["161726","招商生物医药","指数"],["161810","银华内需LOF","混合"],["161811","银华沪深300","指数"],["161812","银华100LOF","指数"],["161815","银华抗通胀","QDII"],["161818","银华消费LOF","混合"],["161820","银华纯债LOF","债券"],["161831","银华恒生H股","QDII"],["161903","万家优选LOF","混合"],["161907","万家红利LOF","指数"],["161908","万家添利LOF","债券"],["161914","万家创业成长","混合"],["162006","长城久富LOF","混合"],["162207","泰达效率LOF","混合"],["162307","海富通100LOF","指数"],["162411","华宝油气LOF","QDII"],["162412","华宝医疗LOF","指数"],["162415","华宝标普美国","QDII"],["162509","中证100LOF","指数"],["162605","景顺鼎益LOF","混合"],["162607","景顺资源LOF","混合"],["162703","广发小盘LOF","混合"],["162711","广发500LOF","指数"],["162712","广发聚利LOF","债券"],["162719","广发恒生","QDII"],["162721","广发积极FOF","FOF"],["163001","长信医疗LOF","混合"],["163003","长信利鑫LOF","债券"],["163005","长信利众LOF","债券"],["163110","申万量化LOF","混合"],["163111","申万中小板","指数"],["163112","申万环保LOF","指数"],["163113","申万证券LOF","指数"],["163114","申万电子LOF","指数"],["163115","申万军工LOF","指数"],["163116","申万传媒LOF","指数"],["163118","申万医药LOF","指数"],["163208","诺安油气LOF","QDII"],["163210","诺安纯债LOF","债券"],["163302","大摩资源LOF","混合"],["163402","兴全趋势LOF","混合"],["163406","兴全合润LOF","混合"],["163407","兴全300LOF","指数"],["163409","兴全绿色LOF","混合"],["163412","兴全轻资LOF","混合"],["163415","兴全模式LOF","混合"],["163417","兴全合宜LOF","混合"],["163503","天治核心LOF","混合"],["163801","中银中国LOF","混合"],["163803","中银增长LOF","混合"],["163804","中银收益LOF","混合"],["163805","中银策略LOF","混合"],["163807","中银优选LOF","混合"],["163808","中银中证100","指数"],["163809","中银蓝筹LOF","混合"],["163810","中银价值LOF","混合"],["163813","中银全球策略","QDII"],["163821","中银沪深300","指数"],["164105","华富强债LOF","债券"],["164206","天弘添利LOF","债券"],["164208","天弘丰利LOF","债券"],["164210","天弘同利LOF","债券"],["164301","大摩90天","债券"],["164403","前海开源黄金","商品"],["164508","国富恒利LOF","债券"],["164606","华泰柏瑞信用","债券"],["164701","汇添富黄金LOF","商品"],["164703","汇添富纯债LOF","债券"],["164705","汇添富恒生","QDII"],["164808","工银四季LOF","债券"],["164810","工银纯债LOF","债券"],["164818","工银传媒LOF","指数"],["164819","工银医疗LOF","指数"],["164820","工银高铁LOF","指数"],["164821","工银新能源","指数"],["164822","工银石油LOF","QDII"],["164823","工银农业","指数"],["164824","工银印度LOF","QDII"],["164905","交银双利LOF","债券"],["164906","交银中证海外","QDII"],["165309","建信300LOF","指数"],["165310","建信双利LOF","混合"],["165311","建信信用LOF","债券"],["165313","建信优势LOF","混合"],["165317","建信价值","混合"],["165509","信诚增强LOF","债券"],["165510","信诚四国LOF","QDII"],["165511","信诚500LOF","指数"],["165512","信诚300LOF","指数"],["165513","信诚商品LOF","QDII"],["165519","信诚医药LOF","指数"],["165520","信诚有色LOF","指数"],["165521","信诚金融LOF","指数"],["165525","信诚基建LOF","指数"],["165806","东吴100LOF","指数"],["166001","中欧趋势LOF","混合"],["166002","中欧蓝筹LOF","混合"],["166005","中欧价值LOF","混合"],["166006","中欧行业LOF","混合"],["166007","中欧互通LOF","混合"],["166008","中欧增强LOF","债券"],["166009","中欧动力LOF","混合"],["166010","中欧鼎利LOF","债券"],["166011","中欧盛世LOF","混合"],["166015","中欧300LOF","指数"],["166019","中欧睿见","混合"],["166023","中欧瑞丰LOF","混合"],["166024","中欧恒利LOF","混合"],["166025","中欧远见LOF","混合"],["167001","平安鼎泰LOF","混合"],["167002","平安鼎越LOF","混合"],["167301","方正保险LOF","指数"],["167501","安信宝利LOF","债券"],["167503","安信一带一路","指数"],["167601","国金300LOF","指数"],["168002","国寿精选LOF","混合"],["168101","九泰锐智LOF","混合"],["168102","九泰锐富LOF","混合"],["168203","中融国证钢铁","指数"],["168204","中融煤炭LOF","指数"],["168205","中融中证银行","指数"],["168301","新华LOF","混合"],
+// 501xxx 上海LOF
+["501000","中金精选LOF","混合"],["501001","财通精选LOF","混合"],["501002","长信价值LOF","混合"],["501007","汇添富互联网","混合"],["501009","汇添富科技","混合"],["501011","汇添富医药","混合"],["501016","国泰中证钢铁","指数"],["501018","南方原油LOF","QDII"],["501021","华宝标普中国A股","指数"],["501025","鹏华香港银行","指数"],["501029","华宝红利LOF","指数"],["501030","汇添富中证环境","指数"],["501036","汇添富中证500A","指数"],["501043","汇添富沪深300A","指数"],["501045","汇添富沪深300","指数"],["501047","汇添富中证全指A","指数"],["501049","东方红睿玺LOF","混合"],["501050","上证50LOF","指数"],["501054","东方红睿泽LOF","混合"],["501057","新能源车LOF","指数"],["501059","国企红利LOF","指数"],["501060","中金优选300","指数"],["501062","南方瑞合LOF","混合"],["501065","经典成长LOF","混合"],["501066","东方红恒元","混合"],["501070","广发睿阳","混合"],["501073","华安智联LOF","混合"],["501075","华安科创主题","混合"],["501077","富国科创LOF","混合"],["501078","广发科创","混合"],["501079","大成科创","混合"],["501080","中金科创","混合"],["501081","中欧科创","混合"],["501082","博时科创","混合"],["501083","银华科创","混合"],["501085","万家科创","混合"],["501086","华宝科创","混合"],["501087","添富科创","混合"],["501088","嘉实科创","混合"],["501089","华夏科创","混合"],["501090","中证800LOF","指数"],["501091","嘉实瑞熙","混合"],["501092","交银瑞思","混合"],["501093","华夏翔阳","混合"],["501094","中欧远见","混合"],["501095","博时研究","混合"],["501099","平安新兴产业LOF","混合"],
+// 额外补充高流动性LOF
+["161226","国投白银LOF","商品"],["160221","国泰国证有色金属","指数"],["161043","富国红利","混合"],["161222","国投瑞银瑞利","混合"],["161624","融通可转债","债券"],["161626","融通通福","债券"],["161912","万家社会责任","混合"],["162414","华宝中证500","指数"],["163418","兴全合兴","混合"],["164509","国富恒利C","债券"],["165522","信诚TMT","指数"],["166016","中欧价值智选","混合"],["166022","中欧量化驱动","混合"],["166027","中欧创业板两年","混合"],["167004","平安中证500","指数"],["167507","安信深圳科技","指数"],["501005","汇添富精选","混合"],["501015","财通多策略","混合"],["501028","财通福瑞","混合"],["501032","财通福盛","混合"],["501044","汇添富沪深300C","指数"],["501048","汇添富中证全指C","指数"],["501052","银华沪深300","指数"],["501058","新能源车LOFC","指数"],["501064","添富悦享C","混合"],["501100","博时安康","混合"],
+];
+
+// ==================== Init ====================
+function init(){
+  for(const f of LOF_LIST) FUNDS.push({code:f[0],name:f[1],cat:f[2]});
+  loaded.fund=true;
+  setStatus('获取行情中...','y');
+  fetchPrices();
+}
+
+// ==================== 后备K线：用行情数据中的昨收做简单2点趋势 ====================
+function fallbackSparklines(){
+  for(const f of FUNDS){
+    const p=P[f.code];
+    if(p&&p.yestClose>0&&p.price>0&&!K[f.code]){
+      const closes=[p.yestClose,p.price];
+      K[f.code]={prices:closes,hi:Math.max(...closes),lo:Math.min(...closes)};
+      drawSparkline(f.code);
+    }
+  }
+}
+
+// ==================== 腾讯行情（分批，逐批显示）====================
+function fetchPrices(){
+  const codes=FUNDS.map(f=>f.code);
+  if(!codes.length){loaded.price=true;doRender();return;}
+  const BATCH=150,batches=[];
+  for(let i=0;i<codes.length;i+=BATCH) batches.push(codes.slice(i,i+BATCH));
+  let firstBatchDone=false;
+  
+  function parseBatch(batch){
+    for(const code of batch){
+      const key=(code.startsWith('16')?'v_sz':'v_sh')+code;
+      const str=window[key];
+      if(str){
+        const fld=str.split('~');
+        const price=parseFloat(fld[3]); const yest=parseFloat(fld[4]); const chg=parseFloat(fld[32]);
+        const vol=parseFloat(fld[36])||0; let amt=parseFloat(fld[56])||parseFloat(fld[37])||0;
+        // 过滤：成交量=0 或 昨收=1.000但成交量为0的无效数据
+        const isActive = price>0 && vol>0;
+        if(!isNaN(price)&&price>0) P[code]={price,yestClose:yest,chg,vol,amt,tm:fld[30]||'',active:isActive};
+      }
+    }
+  }
+  
+  function loadBatch(batch){
+    return new Promise(resolve=>{
+      const q=batch.map(c=>c.startsWith('16')?'sz'+c:'sh'+c).join(',');
+      const s=document.createElement('script');
+      s.src='http://qt.gtimg.cn/q='+q;
+      s.onload=()=>{setTimeout(()=>{parseBatch(batch);if(!firstBatchDone){firstBatchDone=true;loaded.price=true;setStatus('获取估值中...','y');hideLoading();doRender();fetchNav();fetchKlines();}else scheduleRender();resolve();},50);};
+      s.onerror=()=>resolve();
+      document.head.appendChild(s);
+      setTimeout(resolve,3000);
+    });
+  }
+  
+  async function loadAll(){
+    for(let i=0;i<batches.length;i++) await loadBatch(batches[i]);
+    let latestTm='';for(const k in P){if(P[k].tm&&P[k].tm.length===14){latestTm=P[k].tm;break;}}
+    if(latestTm) document.getElementById('tmP').textContent=latestTm.substring(8,10)+':'+latestTm.substring(10,12)+':'+latestTm.substring(12,14);
+    if(!firstBatchDone){firstBatchDone=true;loaded.price=true;setStatus('获取估值中...','y');hideLoading();doRender();fetchNav();}
+  }
+  loadAll();
+  setTimeout(()=>{if(!firstBatchDone){firstBatchDone=true;loaded.price=true;setStatus('行情超时','r');hideLoading();doRender();fetchNav();}},15000);
+}
+
+// ==================== 5日K线数据（后台加载，不阻塞）====================
+function fetchKlines(){
+  const codes=FUNDS.map(f=>f.code);
+  if(!codes.length||!loaded.price) return;
+  const BATCH=60;
+  for(let i=0;i<codes.length;i+=BATCH){
+    const batch=codes.slice(i,i+BATCH);
+    const q=batch.map(c=>(c.startsWith('16')?'0.':'1.')+c).join(',');
+    const url='https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+encodeURIComponent(q+',day,,,5');
+    const s=document.createElement('script');
+    const cb='kl_cb_'+Math.floor(i/BATCH);
+    window[cb]=d=>{
+      for(const code of batch){
+        const key=(code.startsWith('16')?'0.':'1.')+code;
+        const data=d&&d[key]&&d[key].day;
+        if(data&&data.length){
+          const closes=data.map(x=>parseFloat(x[2])).filter(v=>v>0);
+          if(closes.length>=2){
+            K[code]={prices:closes,hi:Math.max(...closes),lo:Math.min(...closes)};
+            drawSparkline(code);
+          }
+        }
+      }
+      delete window[cb];
+    };
+    s.src=url+'&callback='+cb;
+    document.head.appendChild(s);
+    setTimeout(()=>{if(window[cb]){window[cb]({});delete window[cb];fallbackSparklines();}},8000);
+  }
+  // Fallback timeout overall
+  setTimeout(fallbackSparklines,10000);
+}
+
+function drawSparkline(code){
+  const c=document.getElementById('spk_'+code);
+  if(!c) return;
+  const ctx=c.getContext('2d'),w=70,h=24,pad=2;
+  ctx.clearRect(0,0,w,h);
+  const k=K[code];
+  if(!k||k.prices.length<2){
+    ctx.fillStyle='#bbb';ctx.font='10px sans-serif';ctx.textAlign='center';
+    ctx.fillText('无数据',35,16);
+    return;
+  }
+  const ps=k.prices;const len=ps.length;
+  const rng=k.hi-k.lo||1;
+  const xStep=(w-pad*2)/(len-1);
+  ctx.beginPath();
+  const isUp=ps[len-1]>=ps[0];
+  ctx.strokeStyle=isUp?'#0f7d4b':'#d0312d';
+  ctx.lineWidth=1.5;
+  for(let i=0;i<len;i++){
+    const x=pad+i*xStep,y=pad+(1-(ps[i]-k.lo)/rng)*(h-pad*2);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  // End dot
+  ctx.fillStyle=isUp?'#0f7d4b':'#d0312d';
+  const lx=pad+(len-1)*xStep,ly=pad+(1-(ps[len-1]-k.lo)/rng)*(h-pad*2);
+  ctx.beginPath();ctx.arc(lx,ly,2.5,0,Math.PI*2);ctx.fill();
+  // Price label
+  ctx.fillStyle='#666';ctx.font='9px sans-serif';ctx.textAlign='right';
+  ctx.fillText(ps[len-1].toFixed(3),68,10);
+}
+
+// ==================== 天天基金估值 JSONP ====================
+window.jsonpgz=function(data){
+  if(data&&data.fundcode){const gsz=parseFloat(data.gsz);const dwjz=parseFloat(data.dwjz);if(!isNaN(gsz))N[data.fundcode]={estNav:gsz,lastNav:dwjz,gszzl:parseFloat(data.gszzl),gztime:data.gztime};}
+};
+
+function fetchNav(){
+  const active=FUNDS.map(f=>f.code).filter(c=>P[c]&&P[c].price!==null);
+  if(!active.length){loaded.nav=true;setStatus('运行中','g');scheduleRender();return;}
+  const BATCH=50;let idx=0;const total=Math.ceil(active.length/BATCH);
+  function nextBatch(){
+    if(idx>=total){loaded.nav=true;document.getElementById('tmN').textContent=new Date().toLocaleTimeString();document.getElementById('navProgress').textContent='';setStatus('运行中','g');scheduleRender();return;}
+    const batch=active.slice(idx*BATCH,(idx+1)*BATCH);idx++;
+    document.getElementById('navProgress').textContent=`净值 ${idx}/${total}`;
+    for(const code of batch){const s=document.createElement('script');s.src='https://fundgz.1234567.com.cn/js/'+code+'.js';document.head.appendChild(s);}
+    scheduleRender();
+    setTimeout(nextBatch,100);
+  }
+  nextBatch();
+  setTimeout(()=>{if(!loaded.nav){loaded.nav=true;document.getElementById('navProgress').textContent='';setStatus('运行中','y');scheduleRender();}},total*200+3000);
+}
+
+// ==================== 渲染 ====================
+function hideLoading(){document.getElementById('load').classList.add('h');}
+
+function computeRows(){
+  allRows=FUNDS.map(f=>{
+    const p=P[f.code],n=N[f.code];const price=p?p.price:null;const change=p?p.chg:null;const vol=p?p.amt:null;
+    // 跳过无成交的基金
+    if(p&&!p.active) return null;
+    const estNav=n?n.estNav:null;const lastNav=n?n.lastNav:null;let spm=null,rpm=null;let rpmApprox=false;
+    if(price&&lastNav&&lastNav>0)spm=(price-lastNav)/lastNav*100;
+    if(price&&estNav&&estNav>0)rpm=(price-estNav)/estNav*100;
+    // 后备：估算净值未加载时用前日净值算个近似值
+    else if(price&&lastNav&&lastNav>0){rpm=(price-lastNav)/lastNav*100;rpmApprox=true;}
+    return{code:f.code,name:f.name,cat:f.cat,price,change,vol,estNav,lastNav,spm,rpm,rpmApprox};
+  });
+}
+function calcFilter(){
+  const cat=document.getElementById('sCat').value;const q=document.getElementById('sQ').value.trim().toLowerCase();const pm=document.getElementById('sPm').value;
+  filtRows=allRows.filter(r=>{if(!r)return false;if(cat!=='all'&&r.cat!==cat)return false;if(q&&r.code.indexOf(q)<0&&r.name.toLowerCase().indexOf(q)<0)return false;if(pm!=='all'){if(r.rpm===null)return false;if(pm==='high'&&r.rpm<3)return false;if(pm==='mid'&&(r.rpm<1||r.rpm>=3))return false;if(pm==='low'&&(r.rpm<0||r.rpm>=1))return false;if(pm==='discount'&&r.rpm>=0)return false;}return true;});
+}
+function sortRows(){
+  dispRows=[...filtRows];dispRows.sort((a,b)=>{let va,vb;switch(sKey){case'idx':va=FUNDS.indexOf(a);vb=FUNDS.indexOf(b);break;case'name':va=a.name;vb=b.name;break;case'code':va=a.code;vb=b.code;break;case'cat':va=a.cat;vb=b.cat;break;case'price':va=a.price||0;vb=b.price||0;break;case'chg':va=a.change||0;vb=b.change||0;break;case'estNav':va=a.estNav||0;vb=b.estNav||0;break;case'lastNav':va=a.lastNav||0;vb=b.lastNav||0;break;case'softPm':va=a.spm!==null?a.spm:-999;vb=b.spm!==null?b.spm:-999;break;case'realPm':va=a.rpm!==null?a.rpm:-999;vb=b.rpm!==null?b.rpm:-999;break;case'vol':va=a.vol||0;vb=b.vol||0;break;default:return 0;}if(va<vb)return sAsc?-1:1;if(va>vb)return sAsc?1:-1;return a.code<b.code?-1:a.code>b.code?1:0;});
+}
+function doRender(){
+  if(!loaded.fund||!loaded.price)return;computeRows();calcFilter();sortRows();
+  const bd=document.getElementById('bd');let h='';
+  for(let i=0;i<dispRows.length;i++){
+    const r=dispRows[i];const cc='cat-tag '+(r.cat==='QDII'?'q':r.cat==='指数'?'z':r.cat==='混合'?'h':r.cat==='股票'?'g':r.cat==='债券'?'zh':r.cat==='商品'?'s':r.cat==='REITs'?'r':'f');
+    const pStr=r.price!==null?r.price.toFixed(3):'--';const chgStr=r.change!==null?r.change.toFixed(2)+'%':'--';const chgCl=r.change!==null?(r.change>0?'up':r.change<0?'down':'flat'):'';
+    const eStr=r.estNav!==null?r.estNav.toFixed(4):'--';const lStr=r.lastNav!==null?r.lastNav.toFixed(4):'--';
+    let vStr='--';if(r.vol!==null){const v=r.vol;if(v>=10000)vStr=(v/10000).toFixed(2)+'亿';else if(v>=1)vStr=v.toFixed(1)+'万';else if(v>0)vStr='<1万';else vStr='0';}
+    let spStr='--',spCl='';if(r.spm!==null){spStr=(r.spm>=0?'+':'')+r.spm.toFixed(2)+'%';spCl=r.spm>=0?'up':'down';}
+    let rpStr='--',rpCl='';if(r.rpm!==null){const v=r.rpm;const approx=r.rpmApprox?'*':'';if(Math.abs(v)>50){rpStr=approx+(v>=0?'+':'')+v.toFixed(2)+'% ⚠';rpCl='pm-ab';}else if(v>=3){rpStr=approx+(v>=0?'+':'')+v.toFixed(2)+'%';rpCl='pm-h';}else if(v>=1){rpStr=approx+(v>=0?'+':'')+v.toFixed(2)+'%';rpCl='pm-m';}else if(v>=0){rpStr=approx+(v>=0?'+':'')+v.toFixed(2)+'%';rpCl='pm-l';}else{rpStr=approx+v.toFixed(2)+'%';rpCl='pm-d';}}
+    const spkId='spk_'+r.code;
+    h+=`<tr><td>${i+1}</td><td><canvas id="${spkId}" width="70" height="24" style="display:block"></canvas></td><td>${r.name}</td><td>${r.code}</td><td><span class="${cc}">${r.cat}</span></td><td class="${chgCl}">${pStr}</td><td class="${chgCl}">${chgStr}</td><td>${eStr}</td><td>${lStr}</td><td class="${spCl}">${spStr}</td><td class="${rpCl}">${rpStr}</td><td>${vStr}</td></tr>`;
+  }
+  if(!h)h='<tr><td class="empty" colspan="12">暂无数据，等待刷新...</td></tr>';
+  bd.innerHTML=h;document.getElementById('tTotal').textContent=FUNDS.length;document.getElementById('tShow').textContent=dispRows.length;document.getElementById('tmU').textContent=new Date().toLocaleTimeString();updateStats();
+  // 绘制已有的K线图
+  for(const code in K) drawSparkline(code);
+}
+function scheduleRender(){if(pendingRender)return;pendingRender=requestAnimationFrame(()=>{pendingRender=null;doRender();});}
+function updateStats(){let h=0,m=0,d=0;for(const r of filtRows){if(r.rpm===null)continue;if(r.rpm>=3)h++;else if(r.rpm>=1)m++;else if(r.rpm<0)d++;}document.getElementById('tH').textContent=h;document.getElementById('tM').textContent=m;document.getElementById('tD').textContent=d;}
+function sortBy(key){if(sKey===key)sAsc=!sAsc;else{sKey=key;sAsc=false;}document.querySelectorAll('.sa').forEach(el=>el.textContent='▽');const idx=['idx','name','code','cat','price','chg','estNav','lastNav','softPm','realPm','vol'].indexOf(key);if(idx>=0){const arrows=document.querySelectorAll('.sa');if(arrows[idx])arrows[idx].textContent=sAsc?'△':'▽';}sortRows();scheduleRender();updateStats();}
+function setStatus(t,d){document.getElementById('statusT').textContent=t;document.getElementById('dotS').className='dot '+d;}
+
+// ==================== 刷新 ====================
+let refreshGen=0;
+function refresh(){
+  if(isRefreshing)return;isRefreshing=true;refreshGen++;const gen=refreshGen;
+  document.getElementById('btnR').disabled=true;loaded.price=false;loaded.nav=false;
+  setStatus('刷新中...','y');document.getElementById('navProgress').textContent='刷新中...';
+  for(const f of FUNDS){const key=(f.code.startsWith('16')?'v_sz':'v_sh')+f.code;delete window[key];}
+  fetchPrices();
+  setTimeout(()=>{if(!loaded.price&&gen===refreshGen){loaded.price=true;setStatus('行情超时','r');fetchNav();scheduleRender();}},15000);
+  setTimeout(()=>{if(gen===refreshGen){document.getElementById('btnR').disabled=false;isRefreshing=false;}},30000);
+}
+
+init();
+setInterval(()=>{if(loaded.fund&&loaded.price&&!isRefreshing)refresh();},3600000);
+</script>
+</body>
+</html>
